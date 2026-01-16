@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-pop Mobile Vertical Chart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --melon: #00d344;
+            --bugs: #ff3b2f;
+            --genie: #0093ff;
+            --vibe: #ff0055;
+            --apple: #fa243c;
+            --flo: #7f52ff;
+        }
+
+        body {
+            font-family: 'Jost', 'Noto Sans SC', sans-serif;
+            background-color: #e5e5e5;
+            margin: 0;
+            padding: 20px 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* ---------------- 背景层 ---------------- */
+        .mesh-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            /* 更加柔和明亮的弥散背景 */
+            background: 
+                radial-gradient(at 0% 0%, rgba(255, 200, 200, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(200, 220, 255, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(255, 230, 200, 0.4) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(200, 255, 220, 0.4) 0px, transparent 50%);
+            background-color: #f8fafc;
+            z-index: -1;
+        }
+
+        /* ---------------- 主容器 (模拟手机屏幕) ---------------- */
+        .mobile-container {
+            width: 100%;
+            max-width: 440px; /* 典型的手机宽度战报 */
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+            padding-bottom: 40px;
+        }
+
+        /* 顶部专辑区域 */
+        .album-header {
+            position: relative;
+            padding: 40px 30px 20px 30px;
+            text-align: center;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,1));
+        }
+
+        .cover-wrapper {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px auto;
+            position: relative;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.3);
+            border-radius: 4px; /* 专辑通常是小圆角或直角 */
+            transition: transform 0.3s;
+        }
+        
+        .cover-wrapper:hover {
+            transform: scale(1.02);
+            cursor: pointer;
+        }
+
+        .cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .group-name {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 5px;
+            letter-spacing: -1px;
+            color: #111;
+            text-transform: uppercase;
+        }
+
+        .album-title {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .date-badge {
+            display: inline-block;
+            background: #111;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* ---------------- 榜单列表区域 ---------------- */
+        .chart-list {
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 单个榜单卡片 */
+        .chart-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.02);
+            position: relative;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .platform-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+
+        .platform-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .chart-type {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* 歌曲行 */
+        .song-row {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed #f3f4f6;
+        }
+        .song-row:last-child { border-bottom: none; }
+
+        .rank-num {
+            width: 40px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-align: left;
+            line-height: 1;
+            margin-right: 10px;
+        }
+
+        .song-details {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .song-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .song-tag {
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: #aaa;
+            background: #f5f5f5;
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-right: 4px;
+        }
+
+        /* 趋势指示器 */
+        .trend-indicator {
+            width: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        .trend-icon { font-size: 0.7rem; margin-bottom: -2px; }
+        .trend-text { font-size: 0.7rem; font-weight: 700; min-width: 15px; text-align: center; }
+
+        .status-up { color: #ef4444; }
+        .status-down { color: #3b82f6; }
+        .status-same { color: #9ca3af; }
+        .status-new { color: #eab308; }
+
+        /* ---------------- 底部操作按钮 ---------------- */
+        .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f9fafb;
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+        .card-actions:hover { opacity: 1; }
+
+        .mini-btn {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; color: white; border: none; cursor: pointer;
+        }
+        .btn-add { background: #333; }
+        .btn-del { background: #ddd; color: #666; }
+
+        /* 截图模式隐藏元素 */
+        body.screenshot-mode {
+            background: #333; /* 截图时外部变黑，专注中间 */
+            align-items: flex-start; /* 防止高度变化导致跳动 */
+        }
+        body.screenshot-mode .mesh-bg { display: none; }
+        body.screenshot-mode .mobile-container {
+            margin: 20px auto; /* 居中 */
+            box-shadow: none;
+            border-radius: 0; /* 截图时不需要圆角阴影，方便拼接 */
+        }
+        body.screenshot-mode .card-actions,
+        body.screenshot-mode .global-controls {
+            display: none !important;
+        }
+
+        /* 悬浮控制栏 */
+        .global-controls {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 999;
+        }
+
+        .fab-btn {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            background: #111;
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.2s;
+            border: none;
+        }
+        .fab-btn:hover { transform: scale(1.1); }
+        .fab-btn.color-btn { background: linear-gradient(135deg, #6366f1, #a855f7); }
+
+        /* 可编辑提示 */
+        [contenteditable]:hover {
+            background: rgba(0,0,0,0.05);
+            cursor: text;
+        }
+        /* 隐藏input file */
+        #file-input { display: none; }
+
+    </style>
+</head>
+<body>
+
+    <div class="mesh-bg"></div>
+
+    <!-- 手机长图容器 -->
+    <main class="mobile-container" id="chart-content">
+        
+        <!-- 1. 专辑封面信息区 -->
+        <header class="album-header">
+            <div class="cover-wrapper" onclick="triggerUpload()">
+                <img id="album-cover-img" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=600&auto=format&fit=crop" class="cover-img">
+                <!-- 提示覆盖层 -->
+                <div class="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity text-white text-xs font-bold rounded">
+                    点击更换
+                </div>
+            </div>
+            
+            <h1 class="group-name editable" contenteditable="true">GROUP NAME</h1>
+            <div class="album-title editable" contenteditable="true">The 3rd Mini Album 'Title'</div>
+            <div class="date-badge editable" contenteditable="true">2023.11.27</div>
+        </header>
+
+        <!-- 2. 榜单垂直列表 -->
+        <div class="chart-list">
+
+            <!-- Melon (Daily) -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="platform-label" style="color: var(--melon)">
+                        <span class="platform-dot" style="background: var(--melon)"></span>
+                        Melon
+                    </div>
+                    <div class="chart-type editable" contenteditable="true">DAILY</div>
+                </div>
+                <div class="songs-container" id="list-melon">
+                    <!-- 歌曲 -->
+                    <div class="song-row">
+                        <div class="rank-num editable" contenteditable="true" style="color: var(--melon)">05</div>
+                        <div class="song-details">
+                            <span class="song-tag editable" contenteditable="true">TITLE</span>
+                            <span class="song-name editable" contenteditable="true">Title Track</span>
+                        </div>
+                        <div class="trend-indicator status-up">
+                            <i class="fas fa-caret-up trend-icon" onclick="toggleTrend(this)"></i>
+                            <span class="trend-text editable" contenteditable="true">2</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- 独立增删 -->
+                <div class="card-actions">
+                    <button class="mini-btn btn-add" onclick="addSong('list-melon', 'var(--melon)')"><i class="fas fa-plus"></i></button>
+                    <button class="mini-btn btn-del" onclick="removeSong('list-melon')"><i class="fas fa-minus"></i></button>
+                </div>
+            </div>
+
+            <!-- Bugs -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="platform-label" style="color: var(--bugs)">
+                        <span class="platform-dot" style="background: var(--bugs)"></span>
+                        Bugs
+                    </div>
+                    <div class="chart-type editable" contenteditable="true">Daily</div>
+                </div>
+                <div class="songs-container" id="list-bugs">
+                    <div class="song-row">
+                        <div class="rank-num editable" contenteditable="true" style="color: var(--bugs)">01</div>
+                        <div class="song-details">
+                            <span class="song-tag editable" contenteditable="true">TITLE</span>
+                            <span class="song-name editable" contenteditable="true">Title Track</span>
+                        </div>
+                        <div class="trend-indicator status-same">
+                            <i class="fas fa-minus trend-icon" onclick="toggleTrend(this)"></i>
+                            <span class="trend-text editable" contenteditable="true">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-actions">
+                    <button class="mini-btn btn-add" onclick="addSong('list-bugs', 'var(--bugs)')"><i class="fas fa-plus"></i></button>
+                    <button class="mini-btn btn-del" onclick="removeSong('list-bugs')"><i class="fas fa-minus"></i></button>
+                </div>
+            </div>
+
+            <!-- Genie -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="platform-label" style="color: var(--genie)">
+                        <span class="platform-dot" style="background: var(--genie)"></span>
+                        Genie
+                    </div>
+                    <div class="chart-type editable" contenteditable="true">Realtime</div>
+                </div>
+                <div class="songs-container" id="list-genie">
+                    <div class="song-row">
+                        <div class="rank-num editable" contenteditable="true" style="color: var(--genie)">12</div>
+                        <div class="song-details">
+                            <span class="song-name editable" contenteditable="true">Title Track</span>
+                        </div>
+                        <div class="trend-indicator status-down">
+                            <i class="fas fa-caret-down trend-icon" onclick="toggleTrend(this)"></i>
+                            <span class="trend-text editable" contenteditable="true">3</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-actions">
+                    <button class="mini-btn btn-add" onclick="addSong('list-genie', 'var(--genie)')"><i class="fas fa-plus"></i></button>
+                    <button class="mini-btn btn-del" onclick="removeSong('list-genie')"><i class="fas fa-minus"></i></button>
+                </div>
+            </div>
+
+            <!-- Vibe -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="platform-label" style="color: var(--vibe)">
+                        <span class="platform-dot" style="background: var(--vibe)"></span>
+                        Vibe
+                    </div>
+                    <div class="chart-type editable" contenteditable="true">Daily</div>
+                </div>
+                <div class="songs-container" id="list-vibe">
+                    <div class="song-row">
+                        <div class="rank-num editable" contenteditable="true" style="color: var(--vibe)">34</div>
+                        <div class="song-details">
+                            <span class="song-name editable" contenteditable="true">Title Track</span>
+                        </div>
+                        <div class="trend-indicator status-new">
+                            <span class="text-[10px] font-black trend-icon" onclick="toggleTrend(this)">N</span>
+                            <span class="trend-text editable opacity-0" contenteditable="true"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-actions">
+                    <button class="mini-btn btn-add" onclick="addSong('list-vibe', 'var(--vibe)')"><i class="fas fa-plus"></i></button>
+                    <button class="mini-btn btn-del" onclick="removeSong('list-vibe')"><i class="fas fa-minus"></i></button>
+                </div>
+            </div>
+
+            <!-- Apple Music -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="platform-label" style="color: var(--apple)">
+                        <span class="platform-dot" style="background: var(--apple)"></span>
+                        Apple
+                    </div>
+                    <div class="chart-type editable" contenteditable="true">Daily</div>
+                </div>
+                <div class="songs-container" id="list-apple">
+                    <div class="song-row">
+                        <div class="rank-num editable" contenteditable="true" style="color: var(--apple)">08</div>
+                        <div class="song-details">
+                            <span class="song-name editable" contenteditable="true">Title Track</span>
+                        </div>
+                        <div class="trend-indicator status-up">
+                            <i class="fas fa-caret-up trend-icon" onclick="toggleTrend(this)"></i>
+                            <span class="trend-text editable" contenteditable="true">5</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-actions">
+                    <button class="mini-btn btn-add" onclick="addSong('list-apple', 'var(--apple)')"><i class="fas fa-plus"></i></button>
+                    <button class="mini-btn btn-del" onclick="removeSong('list-apple')"><i class="fas fa-minus"></i></button>
+                </div>
+            </div>
+
+            <!-- Flo -->
+            <div class="chart-card">
+                <div class="card-header">
+                    <div class="platform-label" style="color: var(--flo)">
+                        <span class="platform-dot" style="background: var(--flo)"></span>
+                        Flo
+                    </div>
+                    <div class="chart-type editable" contenteditable="true">24Hours</div>
+                </div>
+                <div class="songs-container" id="list-flo">
+                    <div class="song-row">
+                        <div class="rank-num editable" contenteditable="true" style="color: var(--flo)">22</div>
+                        <div class="song-details">
+                            <span class="song-name editable" contenteditable="true">Title Track</span>
+                        </div>
+                        <div class="trend-indicator status-same">
+                            <i class="fas fa-minus trend-icon" onclick="toggleTrend(this)"></i>
+                            <span class="trend-text editable" contenteditable="true">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-actions">
+                    <button class="mini-btn btn-add" onclick="addSong('list-flo', 'var(--flo)')"><i class="fas fa-plus"></i></button>
+                    <button class="mini-btn btn-del" onclick="removeSong('list-flo')"><i class="fas fa-minus"></i></button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="text-center mt-8 text-gray-400 text-xs font-bold editable" contenteditable="true">
+            DESIGN BY @YOUR_ID
+        </div>
+        <!-- 二维码分享区域 -->
+        <div class="qr-container" style="text-align:center; margin:30px 20px; padding:20px; background:white; border-radius:16px; box-shadow:0 4px 12px rgba(0,0,0,0.05);">
+            <div id="qrcode"></div>
+            <p style="color:#666; font-size:0.8rem; margin-top:12px; font-weight:500;">手机扫描二维码分享此页面</p>
+        </div>
+
+        <div class="text-center mt-8 text-gray-400 text-xs font-bold editable" contenteditable="true">
+            DESIGN BY @YOUR_ID
+        </div>
+
+    </main>
+
+    <!-- 悬浮控制按钮 -->
+    <div class="global-controls">
+        <button class="fab-btn" onclick="toggleScreenshot()" title="截图预览">
+            <i class="fas fa-camera"></i>
+        </button>
+        <button class="fab-btn color-btn" onclick="randomBg()" title="切换随机背景">
+            <i class="fas fa-palette"></i>
+        </button>
+    </div>
+
+    <!-- 隐藏的文件上传 -->
+    <input type="file" id="file-input" accept="image/*">
+
+    <script>
+        // 1. 增删歌曲逻辑
+        function addSong(listId, colorVarName) {
+            const list = document.getElementById(listId);
+            const newRow = document.createElement('div');
+            newRow.className = 'song-row';
+            
+            // 获取对应颜色的值
+            // 简单处理：直接在style里引用css var字符串
+            newRow.innerHTML = `
+                <div class="rank-num editable" contenteditable="true" style="color: ">-</div>
+                <div class="song-details">
+                    <span class="song-name editable" contenteditable="true">B-Side Track</span>
+                </div>
+                <div class="trend-indicator status-same">
+                    <i class="fas fa-minus trend-icon" onclick="toggleTrend(this)"></i>
+                    <span class="trend-text editable" contenteditable="true">-</span>
+                </div>
+            `;
+            list.appendChild(newRow);
+        }
+
+        function removeSong(listId) {
+            const list = document.getElementById(listId);
+            if (list.children.length > 0) {
+                list.removeChild(list.lastElementChild);
+            }
+        }
+
+        // 2. 涨跌逻辑
+        function toggleTrend(iconEl) {
+            const container = iconEl.parentElement;
+            
+            if (container.classList.contains('status-same')) {
+                // Same -> Up
+                container.className = 'trend-indicator status-up';
+                if (iconEl.tagName === 'SPAN') iconEl.outerHTML = '<i class="fas fa-caret-up trend-icon" onclick="toggleTrend(this)"></i>';
+                else iconEl.className = 'fas fa-caret-up trend-icon';
+                
+                container.querySelector('.trend-text').innerText = "1";
+                container.querySelector('.trend-text').classList.remove('opacity-0');
+
+            } else if (container.classList.contains('status-up')) {
+                // Up -> Down
+                container.className = 'trend-indicator status-down';
+                iconEl.className = 'fas fa-caret-down trend-icon';
+
+            } else if (container.classList.contains('status-down')) {
+                // Down -> New
+                container.className = 'trend-indicator status-new';
+                iconEl.outerHTML = '<span class="text-[10px] font-black trend-icon" onclick="toggleTrend(this)">N</span>';
+                container.querySelector('.trend-text').classList.add('opacity-0');
+
+            } else {
+                // New -> Same
+                container.className = 'trend-indicator status-same';
+                if (iconEl.tagName === 'SPAN') iconEl.outerHTML = '<i class="fas fa-minus trend-icon" onclick="toggleTrend(this)"></i>';
+                else iconEl.className = 'fas fa-minus trend-icon';
+                
+                container.querySelector('.trend-text').innerText = "-";
+                container.querySelector('.trend-text').classList.remove('opacity-0');
+            }
+        }
+
+        // 3. 封面上传
+        function triggerUpload() {
+            document.getElementById('file-input').click();
+        }
+
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    document.getElementById('album-cover-img').src = evt.target.result;
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        // 4. 截图模式
+        function toggleScreenshot() {
+            document.body.classList.toggle('screenshot-mode');
+            if (document.body.classList.contains('screenshot-mode')) {
+                alert("已进入长图模式。\n\n1. 控制按钮已隐藏。\n2. 请使用手机自带的'长截图'功能。\n3. 点击任意位置可退出。");
+                setTimeout(() => {
+                    document.addEventListener('click', exitScreenshotMode);
+                }, 100);
+            }
+        }
+
+        function exitScreenshotMode(e) {
+            // 防止误触
+            if (e.target.closest('.global-controls')) return;
+            
+            document.body.classList.remove('screenshot-mode');
+            document.removeEventListener('click', exitScreenshotMode);
+        }
+
+        // 5. 随机背景色 (增加趣味性)
+        function randomBg() {
+            const hues = [200, 280, 340, 150, 20, 50]; // 蓝, 紫, 粉, 绿, 橙, 黄
+            const hue = hues[Math.floor(Math.random() * hues.length)];
+            const bg = document.querySelector('.mesh-bg');
+            bg.style.background = `
+                radial-gradient(at 0% 0%, hsla(, 70%, 80%, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, hsla(${hue + 40}, 70%, 80%, 0.4) 0px, transparent 50%)
+            `;
+            bg.style.backgroundColor = '#f8fafc';
+        }
+
+        // 6. 防回车
+        document.addEventListener('keydown', (e) => {
+            if (e.target.getAttribute('contenteditable') === 'true' && e.key === 'Enter') {
+                e.preventDefault();
+                e.target.blur();
+            }
+        });
+
+    </script>
+    <!-- 二维码库和脚本 -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script>
+        // 页面加载后生成二维码
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取当前页面地址
+            let currentUrl = window.location.href;
+            const qrElement = document.getElementById('qrcode');
+            
+            // 检查是否是本地文件
+            if (currentUrl.startsWith('file://')) {
+                qrElement.innerHTML = '<div style="padding:15px; color:#999; font-size:0.9rem;">请将本页面上传至网络服务器后生成有效二维码</div>';
+            } else {
+                // 生成二维码
+                QRCode.toCanvas(qrElement, currentUrl, {
+                    width: 150,
+                    margin: 1,
+                    color: {
+                        dark: '#111111',
+                        light: '#ffffff'
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
